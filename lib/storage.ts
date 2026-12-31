@@ -79,11 +79,18 @@ export function saveProject(project: Project): boolean {
   return ok;
 }
 
-export function createProject(name: string, brdText: string, brdFileName?: string): Project {
+export function createProject(
+  name: string,
+  brdText: string,
+  brdFileName?: string,
+  options?: { maskedBrdText?: string; privacyMap?: Record<string, string> }
+): Project {
   const project: Project = {
     id: crypto.randomUUID(),
     name,
     brdText,
+    maskedBrdText: options?.maskedBrdText,
+    privacyMap: options?.privacyMap,
     brdFileName,
     createdAt: new Date().toISOString(),
     lastOpenedAt: new Date().toISOString(),

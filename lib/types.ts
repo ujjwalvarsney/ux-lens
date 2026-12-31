@@ -47,6 +47,8 @@ export interface Project {
   id: string;
   name: string;
   brdText: string;
+  maskedBrdText?: string;
+  privacyMap?: Record<string, string>;
   brdFileName?: string;
   createdAt: string;
   lastOpenedAt: string;

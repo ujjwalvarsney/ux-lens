@@ -7,6 +7,7 @@ import { FileText, Loader2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { ExportDialog } from '@/components/export/ExportDialog';
 import { GeneralChat } from '@/components/chat/GeneralChat';
+import { unmaskValue } from '@/lib/privacy-vault';
 
 const SectionLoadingFallback = () => (
   <div className="flex-1 flex flex-col items-center justify-center gap-2 text-muted-foreground">
@@ -150,8 +151,9 @@ export function WorkspaceLayout({ projectId }: WorkspaceLayoutProps) {
     sectionType: SectionType,
     data: unknown
   ) => {
-    updateSection(sectionType, { status: 'done', data, outdated: false });
-  }, [updateSection]);
+    const restored = unmaskValue(data, project?.privacyMap);
+    updateSection(sectionType, { status: 'done', data: restored, outdated: false });
+  }, [updateSection, project?.privacyMap]);
 
   const handleSectionGenerating = useCallback((sectionType: SectionType) => {
     updateSection(sectionType, { status: 'generating' });

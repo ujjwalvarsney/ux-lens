@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { BrdInput } from './BrdInput';
+import { PrivacyCheckDialog } from './PrivacyCheckDialog';
 import { OnboardingFlow } from '@/components/onboarding/OnboardingFlow';
 import { useProjects } from '@/hooks/useProjects';
 import { useProviders } from '@/hooks/useProviders';
@@ -13,6 +14,7 @@ export function HomeContent() {
   const { providers, isLoaded, updateProvider, getActiveProviders } = useProviders();
   const [showOnboarding, setShowOnboarding] = useState(false);
   const [isOpening, setIsOpening] = useState(false);
+  const [pendingBrd, setPendingBrd] = useState<{ text: string; fileName?: string } | null>(null);
 
   const activeProviders = getActiveProviders();
   const hasProviders = activeProviders.length > 0;
@@ -24,14 +26,24 @@ export function HomeContent() {
   }, [isLoaded, hasProviders]);
 
   const handleSubmit = useCallback((text: string, fileName?: string) => {
-    setIsOpening(true);
-    const name = fileName
-      ? fileName.replace(/\.(pdf|docx|txt|md)$/i, '')
-      : text.slice(0, 50).replace(/\s+/g, ' ').trim() + '...';
+    setPendingBrd({ text, fileName });
+  }, []);
 
-    const project = createProject(name, text, fileName);
-    router.push(`/project/${project.id}`);
-  }, [createProject, router]);
+  const handlePrivacyConfirm = useCallback(
+    (privacy: { maskedBrdText?: string; privacyMap?: Record<string, string> }) => {
+      if (!pendingBrd) return;
+      setIsOpening(true);
+      const { text, fileName } = pendingBrd;
+      const name = fileName
+        ? fileName.replace(/\.(pdf|docx|txt|md)$/i, '')
+        : text.slice(0, 50).replace(/\s+/g, ' ').trim() + '...';
+
+      const project = createProject(name, text, fileName, privacy);
+      setPendingBrd(null);
+      router.push(`/project/${project.id}`);
+    },
+    [pendingBrd, createProject, router]
+  );
 
   if (!isLoaded) {
     return <div className="min-h-screen" />;
@@ -62,6 +74,16 @@ export function HomeContent() {
 
         <BrdInput onSubmit={handleSubmit} isSubmitting={isOpening} />
       </div>
+
+      {pendingBrd && (
+        <PrivacyCheckDialog
+          open={Boolean(pendingBrd)}
+          brdText={pendingBrd.text}
+          fileName={pendingBrd.fileName}
+          onCancel={() => setPendingBrd(null)}
+          onConfirm={handlePrivacyConfirm}
+        />
+      )}
     </div>
   );
 }

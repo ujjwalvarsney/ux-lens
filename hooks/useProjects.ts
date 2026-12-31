@@ -27,8 +27,13 @@ export function useProjects() {
     };
   }, [refresh]);
 
-  const create = useCallback((name: string, brdText: string, brdFileName?: string) => {
-    const project = storage.createProject(name, brdText, brdFileName);
+  const create = useCallback((
+    name: string,
+    brdText: string,
+    brdFileName?: string,
+    options?: { maskedBrdText?: string; privacyMap?: Record<string, string> }
+  ) => {
+    const project = storage.createProject(name, brdText, brdFileName, options);
     refresh();
     return project;
   }, [refresh]);

@@ -62,7 +62,11 @@ export function SectionChat({
   const [usedActions, setUsedActions] = useState<string[]>([]);
 
   const systemPrompt = useMemo(() => {
-    const documentContext = buildDocumentContext(project.brdText, completedSections);
+    const documentContext = buildDocumentContext(
+      project.maskedBrdText || project.brdText,
+      completedSections,
+      project.privacyMap
+    );
 
     const outputPreferences = customInstructions.trim()
       ? `\n\nThe user has set these output preferences - always follow them:\n${customInstructions.trim()}`
@@ -79,7 +83,7 @@ Important guidelines:
 - Be specific and actionable
 - Reference the BRD content directly
 - If other sections have been completed, cross-reference them for consistency${outputPreferences}`;
-  }, [meta, project.brdText, completedSections, customInstructions]);
+  }, [meta, project.maskedBrdText, project.brdText, project.privacyMap, completedSections, customInstructions]);
 
   const lastRequestRef = useRef<{ instruction: string; groundedFindings: string | null } | null>(null);
   const retryCountRef = useRef(0);

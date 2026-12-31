@@ -1,5 +1,6 @@
 import { summarizeSectionData } from './schemas';
 import { SectionType } from './types';
+import { PRIVACY_PROMPT_RULE } from './privacy-vault';
 
 /**
  * Builds the shared document context block used by every chat surface
@@ -16,14 +17,27 @@ import { SectionType } from './types';
  * their full structured data - full data would grow unbounded as more
  * sections complete, since it gets re-embedded in every remaining prompt.
  */
+function remaskSummary(summary: string, privacyMap?: Record<string, string>): string {
+  if (!privacyMap || Object.keys(privacyMap).length === 0) return summary;
+  let out = summary;
+  const entries = Object.entries(privacyMap).sort((a, b) => b[1].length - a[1].length);
+  for (const [token, realValue] of entries) {
+    if (!realValue) continue;
+    const escaped = realValue.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    out = out.replace(new RegExp(escaped, 'gi'), token);
+  }
+  return out;
+}
+
 export function buildDocumentContext(
   brdText: string,
-  completedSections: Record<string, unknown>
+  completedSections: Record<string, unknown>,
+  privacyMap?: Record<string, string>
 ): string {
   const entries = Object.entries(completedSections)
     .map(([key, data]) => {
       const summary = summarizeSectionData(key as SectionType, data);
-      return summary ? `- ${key}: ${summary}` : null;
+      return summary ? `- ${key}: ${remaskSummary(summary, privacyMap)}` : null;
     })
     .filter(Boolean);
 
@@ -32,8 +46,11 @@ export function buildDocumentContext(
       ? `\n\nCompleted analysis sections so far:\n${entries.join('\n')}`
       : '';
 
+  const privacyBlock =
+    privacyMap && Object.keys(privacyMap).length > 0 ? PRIVACY_PROMPT_RULE : '';
+
   return `BUSINESS REQUIREMENTS DOCUMENT (BRD):
 ---
 ${brdText}
----${sectionsBlock}`;
+---${sectionsBlock}${privacyBlock}`;
 }

@@ -25,7 +25,11 @@ export function GeneralChat({
   const { value: customInstructions } = useCustomInstructions();
 
   const systemPrompt = useMemo(() => {
-    const documentContext = buildDocumentContext(project.brdText, completedSections);
+    const documentContext = buildDocumentContext(
+      project.maskedBrdText || project.brdText,
+      completedSections,
+      project.privacyMap
+    );
 
     const stats = brdStats
       ? `The BRD has approximately ${brdStats.wordCount} words (~${brdStats.estimatedPages} pages), ${brdStats.requirementsCount} requirement statements, and mentions these roles: ${brdStats.rolesDetected.join(', ') || 'none detected'}.`
@@ -48,7 +52,7 @@ GROUNDING RULE:
 - Even when the user asks a broad or conceptual question (such as "What is UX?"), give a concise plain-English explanation first and then immediately explain what good UX means specifically for this product's generated personas, workflows, and requirements.
 
 Be conversational, helpful, and proactive about spotting UX-relevant insights.${outputPreferences}`;
-  }, [project.brdText, brdStats, completedSections, customInstructions]);
+  }, [project.maskedBrdText, project.brdText, project.privacyMap, brdStats, completedSections, customInstructions]);
 
   return (
     <ChatInterface
@@ -56,6 +60,7 @@ Be conversational, helpful, and proactive about spotting UX-relevant insights.${
       provider={provider}
       systemPrompt={systemPrompt}
       placeholder="Ask about the BRD"
+      privacyMap={project.privacyMap}
     >
       {({ messages }) => (
         <>

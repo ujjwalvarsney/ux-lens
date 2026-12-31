@@ -20,6 +20,7 @@ interface ChatInterfaceProps {
   provider: ProviderForChat | null;
   systemPrompt: string;
   placeholder?: string;
+  privacyMap?: Record<string, string>;
   children?: (helpers: {
     sendMessage: (text: string) => void;
     messages: UIMessage[];
@@ -35,6 +36,7 @@ export function ChatInterface({
   provider,
   systemPrompt,
   placeholder = 'Message UX Lens...',
+  privacyMap,
   children,
   onFinish,
 }: ChatInterfaceProps) {
@@ -108,7 +110,7 @@ export function ChatInterface({
       >
         <div className="max-w-3xl w-full mx-auto px-4 py-4 space-y-6">
           {children?.({ sendMessage: handleSend, messages, isLoading })}
-          <ChatMessages messages={messages} isLoading={isLoading} error={error} />
+          <ChatMessages messages={messages} isLoading={isLoading} error={error} privacyMap={privacyMap} />
         </div>
       </div>
 
