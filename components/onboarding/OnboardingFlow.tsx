@@ -76,7 +76,54 @@ export function OnboardingFlow({
       aria-label="UX Lens setup"
       className="fixed inset-0 z-50 overflow-hidden flex items-center justify-center p-4 sm:p-6 bg-background"
     >
-      <div className="w-full max-w-4xl md:h-[540px] rounded-2xl border border-foreground/15 bg-card shadow-[0_24px_64px_rgba(0,0,0,0.65)] p-6 sm:p-10 flex flex-col">
+      {/* Blurred workspace tease behind the onboarding modal */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none select-none absolute inset-0 flex opacity-60 blur-[2px] scale-[1.01]"
+      >
+        {/* Minimal collapsed sidebar rail silhouette */}
+        <div className="hidden md:flex flex-col items-center w-16 shrink-0 border-r border-foreground/10 bg-[#101011] py-5 gap-4">
+          <div className="h-5 w-5 rounded-md bg-foreground/25" />
+          <div className="h-8 w-8 rounded-lg bg-foreground/15 mt-2" />
+          <div className="flex-1" />
+          <div className="h-6 w-6 rounded-md bg-foreground/15" />
+          <div className="h-6 w-6 rounded-md bg-foreground/15" />
+        </div>
+
+        {/* Silhouette workspace canvas */}
+        <div className="flex-1 flex flex-col p-8 gap-8">
+          <div className="flex items-center justify-between">
+            <div className="h-4 w-40 rounded bg-foreground/20" />
+            <div className="flex items-center gap-2">
+              <div className="h-8 w-20 rounded-lg border border-foreground/10 bg-foreground/[0.05]" />
+              <div className="h-8 w-20 rounded-lg border border-foreground/10 bg-foreground/[0.05]" />
+            </div>
+          </div>
+
+          <div className="flex-1 max-w-3xl w-full mx-auto flex flex-col justify-center gap-6">
+            <div className="flex flex-col items-center gap-3">
+              <div className="h-5 w-56 rounded bg-foreground/20" />
+              <div className="h-3 w-72 rounded bg-foreground/15" />
+            </div>
+            <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+              {Array.from({ length: 8 }).map((_, i) => (
+                <div
+                  key={i}
+                  className="h-24 rounded-xl border border-foreground/12 bg-foreground/[0.04]"
+                />
+              ))}
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Soft dark scrim so the onboarding modal stays the clear focal point */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 bg-black/25"
+      />
+
+      <div className="relative z-10 w-full max-w-[920px] md:h-[540px] rounded-2xl border border-foreground/15 bg-card shadow-[0_24px_64px_rgba(0,0,0,0.75)] p-6 sm:p-10 flex flex-col">
         {/* Top bar: centered progress dots + quiet Skip button on story steps */}
         <div className="relative flex items-center justify-center h-8 shrink-0">
           <div className="flex items-center gap-2" role="tablist" aria-label="Onboarding steps">

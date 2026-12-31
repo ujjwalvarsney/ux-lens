@@ -12,6 +12,7 @@ export function HomeContent() {
   const { createProject } = useProjects();
   const { providers, isLoaded, updateProvider, getActiveProviders } = useProviders();
   const [showOnboarding, setShowOnboarding] = useState(false);
+  const [isOpening, setIsOpening] = useState(false);
 
   const activeProviders = getActiveProviders();
   const hasProviders = activeProviders.length > 0;
@@ -23,6 +24,7 @@ export function HomeContent() {
   }, [isLoaded, hasProviders]);
 
   const handleSubmit = useCallback((text: string, fileName?: string) => {
+    setIsOpening(true);
     const name = fileName
       ? fileName.replace(/\.(pdf|docx|txt|md)$/i, '')
       : text.slice(0, 50).replace(/\s+/g, ' ').trim() + '...';
@@ -58,7 +60,7 @@ export function HomeContent() {
           </p>
         </div>
 
-        <BrdInput onSubmit={handleSubmit} />
+        <BrdInput onSubmit={handleSubmit} isSubmitting={isOpening} />
       </div>
     </div>
   );

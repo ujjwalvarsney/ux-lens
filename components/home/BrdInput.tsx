@@ -7,14 +7,16 @@ import { parseFile } from '@/lib/parsers';
 
 interface BrdInputProps {
   onSubmit: (text: string, fileName?: string) => void;
+  isSubmitting?: boolean;
 }
 
-export function BrdInput({ onSubmit }: BrdInputProps) {
+export function BrdInput({ onSubmit, isSubmitting = false }: BrdInputProps) {
   const [text, setText] = useState('');
   const [isDragging, setIsDragging] = useState(false);
   const [isProcessing, setIsProcessing] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const busy = isProcessing || isSubmitting;
 
   const handleFile = useCallback(async (file: File) => {
     setIsProcessing(true);
@@ -64,7 +66,7 @@ export function BrdInput({ onSubmit }: BrdInputProps) {
   return (
     <div className="w-full max-w-3xl mx-auto">
       <div
-        className={`relative rounded-xl border transition-colors duration-150 ${
+        className={`relative rounded-xl border overflow-hidden transition-colors duration-150 ${
           isDragging
             ? 'bg-accent border-foreground/25'
             : 'bg-card border-border hover:border-foreground/15'
@@ -73,12 +75,11 @@ export function BrdInput({ onSubmit }: BrdInputProps) {
         onDragOver={handleDragOver}
         onDragLeave={handleDragLeave}
       >
-        {/* Signature drafting registration ticks */}
-        <span className="pointer-events-none absolute top-2 left-2 h-2 w-2 border-t border-l border-foreground/20" />
-        <span className="pointer-events-none absolute top-2 right-2 h-2 w-2 border-t border-r border-foreground/20" />
-        <span className="pointer-events-none absolute bottom-2 left-2 h-2 w-2 border-b border-l border-foreground/20" />
-        <span className="pointer-events-none absolute bottom-2 right-2 h-2 w-2 border-b border-r border-foreground/20" />
-
+        {busy && (
+          <div className="absolute top-0 inset-x-0 h-0.5 bg-foreground/10 overflow-hidden z-20">
+            <div className="h-full w-1/3 bg-foreground/70 animate-[loading-slide_1.1s_ease-in-out_infinite]" />
+          </div>
+        )}
         {isDragging && (
           <div className="absolute inset-0 flex items-center justify-center rounded-xl bg-accent/90 z-10">
             <div className="flex flex-col items-center gap-2 text-foreground">
@@ -97,7 +98,7 @@ export function BrdInput({ onSubmit }: BrdInputProps) {
             setError(null);
           }}
           onKeyDown={handleKeyDown}
-          disabled={isProcessing}
+          disabled={busy}
         />
 
         <div className="flex items-center justify-between px-4 pb-4">
@@ -107,7 +108,7 @@ export function BrdInput({ onSubmit }: BrdInputProps) {
               size="sm"
               className="gap-2 text-muted-foreground hover:text-foreground"
               onClick={() => fileInputRef.current?.click()}
-              disabled={isProcessing}
+              disabled={busy}
             >
               <FileText className="h-4 w-4" strokeWidth={1.5} />
               Attach file
@@ -128,13 +129,13 @@ export function BrdInput({ onSubmit }: BrdInputProps) {
 
           <Button
             onClick={handleSubmit}
-            disabled={!text.trim() || isProcessing}
-            className="gap-2"
+            disabled={!text.trim() || busy}
+            className="gap-2 min-w-28"
           >
-            {isProcessing ? (
+            {busy ? (
               <>
                 <Loader2 className="h-4 w-4 animate-spin" strokeWidth={1.5} />
-                Processing
+                {isSubmitting ? 'Opening workspace' : 'Processing'}
               </>
             ) : (
               <>

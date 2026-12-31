@@ -21,7 +21,7 @@ export function FeatureCards({ onSelect }: FeatureCardsProps) {
         return (
           <Card
             key={section.key}
-            className="cursor-pointer transition-colors hover:bg-accent/50 hover:border-foreground/20"
+            className="cursor-pointer transition-[transform,colors] duration-100 active:scale-[0.98] hover:bg-accent/50 hover:border-foreground/20"
             onClick={() => onSelect(section.key)}
           >
             <CardContent className="p-4 text-left">

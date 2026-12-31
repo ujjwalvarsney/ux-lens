@@ -74,3 +74,12 @@ body {
 .card-enter {
   animation: card-enter 0.24s cubic-bezier(0.16, 1, 0.3, 1);
 }
+
+@keyframes loading-slide {
+  0% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: translateX(400%);
+  }
+}

@@ -99,6 +99,7 @@ export function ProviderSetupStep({
   onUpdateProvider,
 }: ProviderSetupStepProps) {
   const [showPaid, setShowPaid] = useState(false);
+  const [showExtraKeyInput, setShowExtraKeyInput] = useState(false);
   const [keyInput, setKeyInput] = useState('');
   const [ollamaUrl, setOllamaUrl] = useState('http://localhost:11434/v1');
   const [ollamaModel, setOllamaModel] = useState('llama3.1');
@@ -116,6 +117,7 @@ export function ProviderSetupStep({
   const handleSelect = (id: ProviderType) => {
     onSelectProvider(id);
     setKeyInput('');
+    setShowExtraKeyInput(false);
     setError(null);
   };
 
@@ -137,6 +139,7 @@ export function ProviderSetupStep({
         healthError: undefined,
       });
       setKeyInput('');
+      setShowExtraKeyInput(false);
       return;
     }
 
@@ -181,6 +184,7 @@ export function ProviderSetupStep({
         healthError: undefined,
       });
       setKeyInput('');
+      setShowExtraKeyInput(false);
     } catch {
       setError('Network error while testing connection');
     } finally {
@@ -201,21 +205,21 @@ export function ProviderSetupStep({
         aria-selected={active}
         onClick={() => handleSelect(g.id)}
         className={cn(
-          'flex items-center justify-between gap-2 h-10 px-3 rounded-lg text-xs transition-colors border',
+          'flex items-center justify-between gap-1.5 h-10 px-2.5 rounded-lg text-xs transition-colors border',
           active
             ? 'bg-accent text-foreground border-foreground/35 font-medium dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.08)]'
             : 'bg-background text-muted-foreground border-border hover:text-foreground hover:border-foreground/20'
         )}
       >
-        <span className="flex items-center gap-2 min-w-0">
+        <span className="flex items-center gap-1.5 min-w-0">
           <ProviderLogo provider={g.id} className="h-3.5 w-3.5 shrink-0" />
-          <span className="truncate">{g.label}</span>
+          <span className="whitespace-nowrap">{g.label}</span>
         </span>
         <span className="flex items-center gap-1 shrink-0">
           {connected ? (
             <Check className="h-3.5 w-3.5 text-foreground" strokeWidth={2} />
           ) : (
-            <span className="font-mono text-[11px] text-muted-foreground/75">{g.tier}</span>
+            <span className="font-mono text-[10px] text-muted-foreground/75">{g.tier}</span>
           )}
         </span>
       </button>
@@ -270,108 +274,175 @@ export function ProviderSetupStep({
             Choose any provider above to see setup instructions and paste your key
           </p>
         ) : (
-          <motion.div
-            key={guide.id}
-            initial={{ opacity: 0, y: 4 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
-            className="space-y-4"
-          >
-            <div className="flex items-center justify-between gap-3">
-              <p className="text-xs text-muted-foreground leading-5">
-                <span className="font-medium text-foreground">{guide.label}:</span>{' '}
-                {guide.instruction}
-              </p>
-              <a
-                href={guide.consoleUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="shrink-0 inline-flex items-center gap-1.5 h-8 px-3 rounded-lg border border-border bg-background hover:bg-accent text-xs font-medium text-foreground transition-colors"
+          <AnimatePresence mode="wait">
+            {isConnected && !showExtraKeyInput ? (
+              <motion.div
+                key={`connected-${guide.id}`}
+                initial={{ opacity: 0, y: 6, scale: 0.98 }}
+                animate={{ opacity: 1, y: 0, scale: 1 }}
+                exit={{ opacity: 0, y: -4, scale: 0.98 }}
+                transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
+                className="rounded-xl border border-emerald-500/25 bg-emerald-500/[0.06] px-4 py-3.5 flex items-center justify-between gap-4"
               >
-                <span>{guide.consoleLabel}</span>
-                <ExternalLink className="h-3.5 w-3.5" strokeWidth={1.5} />
-              </a>
-            </div>
+                <div className="flex items-center gap-3 min-w-0">
+                  <motion.div
+                    initial={{ scale: 0.5, opacity: 0 }}
+                    animate={{ scale: 1, opacity: 1 }}
+                    transition={{ type: 'spring', stiffness: 360, damping: 20, delay: 0.06 }}
+                    className="h-8 w-8 rounded-full bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center shrink-0 text-emerald-400"
+                  >
+                    <Check className="h-4 w-4" strokeWidth={2.2} />
+                  </motion.div>
+                  <div className="min-w-0">
+                    <div className="flex items-center gap-2">
+                      <span className="text-sm font-medium text-foreground">
+                        {guide.label} connected
+                      </span>
+                      <span className="font-mono text-[11px] text-muted-foreground truncate">
+                        {guide.id === 'ollama'
+                          ? `${providerObj?.model || ollamaModel}`
+                          : providerObj?.keys?.length
+                          ? `••••${providerObj.keys[providerObj.keys.length - 1].slice(-4)}`
+                          : ''}
+                      </span>
+                    </div>
+                    <p className="text-xs text-muted-foreground mt-0.5">
+                      {connectedCount >= 2
+                        ? 'Automatic failover is ready — click Start analyzing when ready'
+                        : 'Pick a 2nd provider above to enable automatic failover'}
+                    </p>
+                  </div>
+                </div>
 
-            {guide.id === 'ollama' ? (
-              <div className="flex flex-col sm:flex-row gap-2">
-                <input
-                  type="text"
-                  value={ollamaUrl}
-                  onChange={(e) => setOllamaUrl(e.target.value)}
-                  placeholder="http://localhost:11434/v1"
-                  className="flex-1 h-10 text-xs font-mono bg-background px-3 rounded-lg border border-border focus:outline-none focus:ring-1 focus:ring-ring"
-                />
-                <input
-                  type="text"
-                  value={ollamaModel}
-                  onChange={(e) => setOllamaModel(e.target.value)}
-                  placeholder="llama3.1"
-                  className="w-full sm:w-28 h-10 text-xs font-mono bg-background px-3 rounded-lg border border-border focus:outline-none focus:ring-1 focus:ring-ring"
-                />
-                <Button
-                  size="sm"
-                  variant={connectedCount === 0 ? 'default' : 'outline'}
-                  onClick={() => handleConnect(false)}
-                  disabled={isTesting || !ollamaUrl.trim()}
-                  className="h-10 px-4 shrink-0 gap-1.5"
-                >
-                  {isTesting ? (
-                    <Loader2 className="h-3.5 w-3.5 animate-spin" strokeWidth={1.5} />
-                  ) : (
-                    <ArrowRight className="h-3.5 w-3.5" strokeWidth={1.5} />
-                  )}
-                  Connect
-                </Button>
-              </div>
-            ) : (
-              <div className="flex flex-col sm:flex-row gap-2">
-                <input
-                  type="password"
-                  value={keyInput}
-                  onChange={(e) => {
-                    setKeyInput(e.target.value);
-                    setError(null);
-                  }}
-                  onKeyDown={(e) => e.key === 'Enter' && keyInput.trim() && handleConnect(false)}
-                  placeholder={isConnected ? 'Add a backup key' : `Paste ${guide.label} key (${guide.placeholder})`}
-                  className="flex-1 h-10 text-xs font-mono bg-background px-3 rounded-lg border border-border focus:outline-none focus:ring-1 focus:ring-ring"
-                />
-                <Button
-                  size="sm"
-                  variant={connectedCount === 0 ? 'default' : 'outline'}
-                  onClick={() => handleConnect(false)}
-                  disabled={isTesting || !keyInput.trim()}
-                  className="h-10 px-4 gap-1.5 shrink-0"
-                >
-                  {isTesting ? (
-                    <>
-                      <Loader2 className="h-3.5 w-3.5 animate-spin" strokeWidth={1.5} />
-                      Testing
-                    </>
-                  ) : (
-                    <>
-                      Test & connect
-                      <ArrowRight className="h-3.5 w-3.5" strokeWidth={1.5} />
-                    </>
-                  )}
-                </Button>
-              </div>
-            )}
-
-            {error && (
-              <div className="flex items-center justify-between gap-2 text-xs text-destructive bg-destructive/10 rounded-lg px-3 py-2">
-                <span>{error}</span>
                 <button
                   type="button"
-                  onClick={() => handleConnect(true)}
-                  className="underline underline-offset-2 text-foreground shrink-0"
+                  onClick={() => setShowExtraKeyInput(true)}
+                  className="shrink-0 text-xs text-muted-foreground hover:text-foreground underline underline-offset-4 transition-colors"
                 >
-                  Save anyway
+                  {guide.id === 'ollama' ? 'Edit' : 'Add key'}
                 </button>
-              </div>
+              </motion.div>
+            ) : (
+              <motion.div
+                key={`form-${guide.id}`}
+                initial={{ opacity: 0, y: 4 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -4 }}
+                transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
+                className="space-y-4"
+              >
+                <div className="flex items-center justify-between gap-3">
+                  <p className="text-xs text-muted-foreground leading-5">
+                    <span className="font-medium text-foreground">{guide.label}:</span>{' '}
+                    {guide.instruction}
+                  </p>
+                  <div className="flex items-center gap-2 shrink-0">
+                    {isConnected && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setShowExtraKeyInput(false);
+                          setKeyInput('');
+                          setError(null);
+                        }}
+                        className="text-xs text-muted-foreground hover:text-foreground transition-colors"
+                      >
+                        Cancel
+                      </button>
+                    )}
+                    <a
+                      href={guide.consoleUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1.5 h-8 px-3 rounded-lg border border-border bg-background hover:bg-accent text-xs font-medium text-foreground transition-colors"
+                    >
+                      <span>{guide.consoleLabel}</span>
+                      <ExternalLink className="h-3.5 w-3.5" strokeWidth={1.5} />
+                    </a>
+                  </div>
+                </div>
+
+                {guide.id === 'ollama' ? (
+                  <div className="flex flex-col sm:flex-row gap-2">
+                    <input
+                      type="text"
+                      value={ollamaUrl}
+                      onChange={(e) => setOllamaUrl(e.target.value)}
+                      placeholder="http://localhost:11434/v1"
+                      className="flex-1 h-10 text-xs font-mono bg-background px-3 rounded-lg border border-border focus:outline-none focus:ring-1 focus:ring-ring"
+                    />
+                    <input
+                      type="text"
+                      value={ollamaModel}
+                      onChange={(e) => setOllamaModel(e.target.value)}
+                      placeholder="llama3.1"
+                      className="w-full sm:w-28 h-10 text-xs font-mono bg-background px-3 rounded-lg border border-border focus:outline-none focus:ring-1 focus:ring-ring"
+                    />
+                    <Button
+                      size="sm"
+                      variant={connectedCount === 0 ? 'default' : 'outline'}
+                      onClick={() => handleConnect(false)}
+                      disabled={isTesting || !ollamaUrl.trim()}
+                      className="h-10 px-4 shrink-0 gap-1.5"
+                    >
+                      {isTesting ? (
+                        <Loader2 className="h-3.5 w-3.5 animate-spin" strokeWidth={1.5} />
+                      ) : (
+                        <ArrowRight className="h-3.5 w-3.5" strokeWidth={1.5} />
+                      )}
+                      Connect
+                    </Button>
+                  </div>
+                ) : (
+                  <div className="flex flex-col sm:flex-row gap-2">
+                    <input
+                      type="password"
+                      value={keyInput}
+                      onChange={(e) => {
+                        setKeyInput(e.target.value);
+                        setError(null);
+                      }}
+                      onKeyDown={(e) => e.key === 'Enter' && keyInput.trim() && handleConnect(false)}
+                      placeholder={isConnected ? 'Add a backup key' : `Paste ${guide.label} key (${guide.placeholder})`}
+                      className="flex-1 h-10 text-xs font-mono bg-background px-3 rounded-lg border border-border focus:outline-none focus:ring-1 focus:ring-ring"
+                    />
+                    <Button
+                      size="sm"
+                      variant={connectedCount === 0 ? 'default' : 'outline'}
+                      onClick={() => handleConnect(false)}
+                      disabled={isTesting || !keyInput.trim()}
+                      className="h-10 px-4 gap-1.5 shrink-0"
+                    >
+                      {isTesting ? (
+                        <>
+                          <Loader2 className="h-3.5 w-3.5 animate-spin" strokeWidth={1.5} />
+                          Testing
+                        </>
+                      ) : (
+                        <>
+                          Test & connect
+                          <ArrowRight className="h-3.5 w-3.5" strokeWidth={1.5} />
+                        </>
+                      )}
+                    </Button>
+                  </div>
+                )}
+
+                {error && (
+                  <div className="flex items-center justify-between gap-2 text-xs text-destructive bg-destructive/10 rounded-lg px-3 py-2">
+                    <span>{error}</span>
+                    <button
+                      type="button"
+                      onClick={() => handleConnect(true)}
+                      className="underline underline-offset-2 text-foreground shrink-0"
+                    >
+                      Save anyway
+                    </button>
+                  </div>
+                )}
+              </motion.div>
             )}
-          </motion.div>
+          </AnimatePresence>
         )}
       </div>
     </div>

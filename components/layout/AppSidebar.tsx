@@ -64,6 +64,11 @@ export function AppSidebar() {
   const [mounted, setMounted] = useState(false);
   const [isMobile, setIsMobile] = useState(false);
   const [expandedProjectId, setExpandedProjectId] = useState<string | null>(null);
+  const [pendingHref, setPendingHref] = useState<string | null>(null);
+
+  useEffect(() => {
+    setPendingHref(null);
+  }, [pathname]);
 
   useEffect(() => {
     setCollapsed(storage.getSidebarCollapsed());
@@ -143,6 +148,8 @@ export function AppSidebar() {
   const handleSelectSection = useCallback((project: Project, key: SectionType | 'general') => {
     if (project.id === activeProjectId) {
       workspace.setActiveTab(key);
+    } else {
+      setPendingHref(`/project/${project.id}`);
     }
     setMobileOpen(false);
   }, [activeProjectId, workspace]);
@@ -175,6 +182,11 @@ export function AppSidebar() {
 
   return (
     <>
+      {pendingHref && (
+        <div className="fixed top-0 inset-x-0 h-0.5 bg-foreground/10 overflow-hidden z-[60] pointer-events-none">
+          <div className="h-full w-1/3 bg-foreground/75 animate-[loading-slide_1.1s_ease-in-out_infinite]" />
+        </div>
+      )}
       <button
         className="md:hidden fixed top-3 left-3 z-30 h-9 w-9 flex items-center justify-center rounded-xl bg-background border border-border shadow-sm"
         onClick={() => setMobileOpen(true)}
@@ -235,7 +247,10 @@ export function AppSidebar() {
             label="New project"
             href="/"
             collapsed={effectiveCollapsed}
-            onClick={() => setMobileOpen(false)}
+            onClick={() => {
+              if (pathname !== '/') setPendingHref('/');
+              setMobileOpen(false);
+            }}
           />
           {effectiveCollapsed && (
             <HoverCard openDelay={150} closeDelay={100}>
@@ -319,7 +334,10 @@ export function AppSidebar() {
             href="/settings"
             active={pathname === '/settings'}
             collapsed={effectiveCollapsed}
-            onClick={() => setMobileOpen(false)}
+            onClick={() => {
+              if (pathname !== '/settings') setPendingHref('/settings');
+              setMobileOpen(false);
+            }}
           />
           <SidebarNavItem
             icon={ThemeIcon}
@@ -403,7 +421,7 @@ function ProjectRow({
               e.stopPropagation();
               onCloseMobile();
             }}
-            className="flex-1 min-w-0 truncate"
+            className="flex-1 min-w-0 truncate active:opacity-70 transition-opacity"
           >
             {project.name}
           </Link>
@@ -448,7 +466,7 @@ interface IconRailButtonProps {
 
 function IconRailButton({ icon: Icon, label, href, collapsed, onClick }: IconRailButtonProps) {
   const className = cn(
-    'flex items-center gap-2.5 rounded-lg text-sm transition-colors hover:bg-accent text-foreground',
+    'flex items-center gap-2.5 rounded-lg text-sm transition-[transform,colors] duration-100 active:scale-[0.98] hover:bg-accent text-foreground',
     collapsed ? 'h-9 w-9 mx-auto justify-center' : 'w-full h-9 px-2.5'
   );
   const inner = (
@@ -532,7 +550,7 @@ interface SidebarNavItemProps {
 
 function SidebarNavItem({ icon: Icon, label, href, active, collapsed, status, outdated, onClick }: SidebarNavItemProps) {
   const className = cn(
-    'flex items-center gap-2.5 rounded-lg text-sm transition-colors',
+    'flex items-center gap-2.5 rounded-lg text-sm transition-[transform,colors] duration-100 active:scale-[0.98]',
     collapsed ? 'h-9 w-9 mx-auto justify-center' : 'w-full h-8 px-2.5',
     active
       ? 'bg-accent text-foreground font-medium dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.08)]'

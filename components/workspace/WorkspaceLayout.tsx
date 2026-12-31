@@ -3,22 +3,32 @@
 import { useState, useMemo, useCallback, useEffect } from 'react';
 import dynamic from 'next/dynamic';
 import { useRouter } from 'next/navigation';
-import { FileText } from 'lucide-react';
+import { FileText, Loader2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { ExportDialog } from '@/components/export/ExportDialog';
 import { GeneralChat } from '@/components/chat/GeneralChat';
 
+const SectionLoadingFallback = () => (
+  <div className="flex-1 flex flex-col items-center justify-center gap-2 text-muted-foreground">
+    <Loader2 className="h-4 w-4 animate-spin" strokeWidth={1.5} />
+    <span className="text-xs">Opening section</span>
+  </div>
+);
+
 const BrdViewerDialog = dynamic(() =>
   import('./BrdViewerDialog').then((m) => m.BrdViewerDialog)
 );
-const SectionChat = dynamic(() =>
-  import('@/components/chat/SectionChat').then((m) => m.SectionChat)
+const SectionChat = dynamic(
+  () => import('@/components/chat/SectionChat').then((m) => m.SectionChat),
+  { loading: SectionLoadingFallback }
 );
-const LayoutsSectionChat = dynamic(() =>
-  import('@/components/chat/LayoutsSectionChat').then((m) => m.LayoutsSectionChat)
+const LayoutsSectionChat = dynamic(
+  () => import('@/components/chat/LayoutsSectionChat').then((m) => m.LayoutsSectionChat),
+  { loading: SectionLoadingFallback }
 );
-const PickerSectionChat = dynamic(() =>
-  import('@/components/chat/PickerSectionChat').then((m) => m.PickerSectionChat)
+const PickerSectionChat = dynamic(
+  () => import('@/components/chat/PickerSectionChat').then((m) => m.PickerSectionChat),
+  { loading: SectionLoadingFallback }
 );
 import { useProject } from '@/hooks/useProjects';
 import { useProviders } from '@/hooks/useProviders';
