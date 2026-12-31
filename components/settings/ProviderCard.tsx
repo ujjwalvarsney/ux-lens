@@ -1,16 +1,25 @@
 'use client';
 
 import { Fragment, useState } from 'react';
-import { GripVertical, Eye, EyeOff, Trash2, Plus, Zap, Loader2 } from 'lucide-react';
+import { GripVertical, Eye, EyeOff, Trash2, Plus, Zap, Loader2, ChevronDown, ExternalLink } from 'lucide-react';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { Badge } from '@/components/ui/badge';
 import { Switch } from '@/components/ui/switch';
 import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem, SelectSeparator } from '@/components/ui/select';
-import { Provider, ProviderHealth } from '@/lib/types';
+import { ProviderLogo } from '@/components/onboarding/ProviderLogos';
+import { Provider, ProviderHealth, ProviderType } from '@/lib/types';
 import { PROVIDER_MODELS, PROVIDER_MODEL_OPTIONS, PROVIDER_TAGS } from '@/lib/constants';
 import { useOpenRouterModels } from '@/hooks/useOpenRouterModels';
 import { cn } from '@/lib/utils';
+
+const CONSOLE_LINKS: Record<ProviderType, { url: string; label: string }> = {
+  groq: { url: 'https://console.groq.com/keys', label: 'Get key' },
+  gemini: { url: 'https://aistudio.google.com/apikey', label: 'Get key' },
+  openrouter: { url: 'https://openrouter.ai/keys', label: 'Get key' },
+  ollama: { url: 'https://ollama.com/download', label: 'Download' },
+  openai: { url: 'https://platform.openai.com/api-keys', label: 'Get key' },
+  anthropic: { url: 'https://console.anthropic.com/settings/keys', label: 'Get key' },
+};
 
 interface ProviderCardProps {
   provider: Provider;
@@ -66,32 +75,48 @@ export function ProviderCard({
     }
   };
 
+  const consoleLink = CONSOLE_LINKS[provider.type];
+
   return (
-    <Card className={cn(!provider.enabled && 'opacity-60')}>
+    <Card className={cn('transition-colors', !provider.enabled && 'opacity-70')}>
       <CardContent className="p-4">
         <div className="flex items-center gap-3">
-          <div {...dragHandleProps} className="cursor-grab active:cursor-grabbing">
-            <GripVertical className="h-4 w-4 text-muted-foreground" strokeWidth={1.5} />
+          <div
+            {...dragHandleProps}
+            className="cursor-grab active:cursor-grabbing text-muted-foreground/60 hover:text-foreground transition-colors"
+            title="Drag to reorder priority"
+          >
+            <GripVertical className="h-4 w-4" strokeWidth={1.5} />
           </div>
 
-          <div className={cn('h-2 w-2 rounded-full shrink-0', HEALTH_COLORS[provider.health])} />
+          <div className="relative h-9 w-9 rounded-lg border border-border bg-background flex items-center justify-center shrink-0 text-foreground">
+            <ProviderLogo provider={provider.type} className="h-4 w-4" />
+            <span
+              className={cn(
+                'absolute -top-0.5 -right-0.5 h-2 w-2 rounded-full ring-2 ring-card',
+                HEALTH_COLORS[provider.health]
+              )}
+            />
+          </div>
 
           <div className="flex-1 min-w-0">
             <div className="flex items-center gap-2">
-              <span className="text-sm font-medium">{provider.name}</span>
-              <span className="font-mono text-xs tabular-nums text-muted-foreground">#{provider.priority}</span>
+              <span className="text-sm font-medium truncate">{provider.name}</span>
+              <span className="font-mono text-[11px] tabular-nums text-muted-foreground">
+                #{provider.priority}
+              </span>
+            </div>
+            <div className="flex items-center gap-2 mt-0.5 text-xs text-muted-foreground">
               {PROVIDER_TAGS[provider.type] && (
-                <Badge
-                  variant="secondary"
-                  className="text-xs font-normal text-muted-foreground"
-                >
-                  {PROVIDER_TAGS[provider.type]}
-                </Badge>
+                <span>{PROVIDER_TAGS[provider.type]}</span>
               )}
               {provider.keys.length > 0 && (
-                <span className="font-mono text-xs tabular-nums text-muted-foreground">
-                  {provider.keys.length} key{provider.keys.length > 1 ? 's' : ''}
-                </span>
+                <>
+                  <span className="text-muted-foreground/40">·</span>
+                  <span className="font-mono text-[11px] tabular-nums">
+                    {provider.keys.length} key{provider.keys.length > 1 ? 's' : ''}
+                  </span>
+                </>
               )}
             </div>
           </div>
@@ -101,43 +126,63 @@ export function ProviderCard({
             onCheckedChange={(checked) => onToggle(checked)}
           />
 
-          <Button variant="ghost" size="sm" onClick={() => setIsExpanded(!isExpanded)}>
-            {isExpanded ? 'Collapse' : 'Expand'}
+          <Button
+            variant="ghost"
+            size="icon"
+            className="h-8 w-8 text-muted-foreground hover:text-foreground"
+            onClick={() => setIsExpanded(!isExpanded)}
+            aria-label={isExpanded ? 'Collapse provider' : 'Expand provider'}
+          >
+            <ChevronDown
+              className={cn('h-4 w-4 transition-transform duration-200', isExpanded && 'rotate-180')}
+              strokeWidth={1.5}
+            />
           </Button>
         </div>
 
         {isExpanded && (
-          <div className="mt-4 space-y-3 pl-7">
+          <div className="mt-4 pt-4 border-t border-border space-y-4">
             {provider.keys.map((key, i) => (
               <div key={i} className="flex items-center gap-2">
-                <code className="flex-1 text-xs bg-muted px-2 py-1 rounded-lg font-mono">
-                  {showKeys ? key : `${'*'.repeat(Math.min(key.length - 4, 20))}${key.slice(-4)}`}
+                <code className="flex-1 h-9 flex items-center text-xs bg-background border border-border px-3 rounded-lg font-mono">
+                  {showKeys ? key : `${'•'.repeat(Math.min(key.length - 4, 20))}${key.slice(-4)}`}
                 </code>
-                <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => setShowKeys(!showKeys)}>
-                  {showKeys ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
+                <Button variant="ghost" size="icon" className="h-9 w-9 text-muted-foreground" onClick={() => setShowKeys(!showKeys)}>
+                  {showKeys ? <EyeOff className="h-4 w-4" strokeWidth={1.5} /> : <Eye className="h-4 w-4" strokeWidth={1.5} />}
                 </Button>
-                <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => onRemoveKey(i)}>
-                  <Trash2 className="h-3.5 w-3.5 text-destructive" />
+                <Button variant="ghost" size="icon" className="h-9 w-9 text-muted-foreground hover:text-destructive" onClick={() => onRemoveKey(i)}>
+                  <Trash2 className="h-4 w-4" strokeWidth={1.5} />
                 </Button>
               </div>
             ))}
 
-            <div className="flex items-center gap-2">
+            {provider.type !== 'ollama' && (
+              <div className="flex items-center gap-2">
                 <input
-                type="password"
-                value={newKey}
-                onChange={(e) => setNewKey(e.target.value)}
-                placeholder="Paste API key"
-                className="flex-1 text-sm bg-muted px-3 py-1.5 rounded-lg border border-border focus:outline-none focus:ring-1 focus:ring-ring"
-                onKeyDown={(e) => e.key === 'Enter' && handleAddKey()}
-              />
-              <Button variant="outline" size="sm" onClick={handleAddKey} disabled={!newKey.trim()}>
-                <Plus className="h-3.5 w-3.5" strokeWidth={1.5} />
-                Add
-              </Button>
-            </div>
+                  type="password"
+                  value={newKey}
+                  onChange={(e) => setNewKey(e.target.value)}
+                  placeholder="Paste API key"
+                  className="flex-1 h-9 text-xs font-mono bg-background px-3 rounded-lg border border-border focus:outline-none focus:ring-1 focus:ring-ring"
+                  onKeyDown={(e) => e.key === 'Enter' && handleAddKey()}
+                />
+                <Button variant="outline" size="sm" className="h-9 px-3 gap-1.5" onClick={handleAddKey} disabled={!newKey.trim()}>
+                  <Plus className="h-3.5 w-3.5" strokeWidth={1.5} />
+                  Add
+                </Button>
+                <a
+                  href={consoleLink.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="shrink-0 inline-flex items-center gap-1.5 h-9 px-3 rounded-lg border border-border bg-background hover:bg-accent text-xs font-medium text-foreground transition-colors"
+                >
+                  <span>{consoleLink.label}</span>
+                  <ExternalLink className="h-3.5 w-3.5" strokeWidth={1.5} />
+                </a>
+              </div>
+            )}
 
-            <div className="space-y-2">
+            <div className="space-y-3">
               <div className="flex items-center gap-2">
                 <label className="text-xs text-muted-foreground w-16 shrink-0">Model</label>
                 {(() => {

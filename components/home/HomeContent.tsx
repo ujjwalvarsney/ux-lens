@@ -1,15 +1,26 @@
 'use client';
 
-import { useCallback } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { BrdInput } from './BrdInput';
+import { OnboardingFlow } from '@/components/onboarding/OnboardingFlow';
 import { useProjects } from '@/hooks/useProjects';
 import { useProviders } from '@/hooks/useProviders';
 
 export function HomeContent() {
   const router = useRouter();
   const { createProject } = useProjects();
-  const { getActiveProviders } = useProviders();
+  const { providers, isLoaded, updateProvider, getActiveProviders } = useProviders();
+  const [showOnboarding, setShowOnboarding] = useState(false);
+
+  const activeProviders = getActiveProviders();
+  const hasProviders = activeProviders.length > 0;
+
+  useEffect(() => {
+    if (isLoaded && !hasProviders) {
+      setShowOnboarding(true);
+    }
+  }, [isLoaded, hasProviders]);
 
   const handleSubmit = useCallback((text: string, fileName?: string) => {
     const name = fileName
@@ -20,8 +31,20 @@ export function HomeContent() {
     router.push(`/project/${project.id}`);
   }, [createProject, router]);
 
-  const activeProviders = getActiveProviders();
-  const hasProviders = activeProviders.length > 0;
+  if (!isLoaded) {
+    return <div className="min-h-screen" />;
+  }
+
+  if (!hasProviders || showOnboarding) {
+    return (
+      <OnboardingFlow
+        providers={providers}
+        connectedCount={activeProviders.length}
+        onUpdateProvider={updateProvider}
+        onComplete={() => setShowOnboarding(false)}
+      />
+    );
+  }
 
   return (
     <div className="min-h-screen flex items-center justify-center px-6 py-12">
@@ -34,20 +57,6 @@ export function HomeContent() {
             Extract summaries, stakeholder questions, personas, user flows, and wireframes locally
           </p>
         </div>
-
-        {!hasProviders && (
-          <div className="max-w-3xl mx-auto mb-6 px-4 py-3 rounded-lg bg-amber-500/10 border border-amber-500/20 text-center">
-            <p className="text-sm text-amber-700 dark:text-amber-300">
-              Configure an AI provider to begin{' '}
-              <button
-                className="underline underline-offset-4 font-medium hover:text-foreground transition-colors"
-                onClick={() => router.push('/settings')}
-              >
-                Open settings
-              </button>
-            </p>
-          </div>
-        )}
 
         <BrdInput onSubmit={handleSubmit} />
       </div>

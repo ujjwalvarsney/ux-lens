@@ -110,6 +110,15 @@ export function AppSidebar() {
     (a, b) => new Date(b.lastOpenedAt).getTime() - new Date(a.lastOpenedAt).getTime()
   );
 
+  // Warm /project/[id] route in the background while on /settings or /
+  useEffect(() => {
+    if (!mounted || projects.length === 0) return;
+    const recent = [...projects]
+      .sort((a, b) => new Date(b.lastOpenedAt).getTime() - new Date(a.lastOpenedAt).getTime())
+      .slice(0, 3);
+    recent.forEach((p) => router.prefetch(`/project/${p.id}`));
+  }, [mounted, projects, router]);
+
   const handleRenameCommit = useCallback((id: string) => {
     const trimmed = editValue.trim();
     if (trimmed) renameProject(id, trimmed);
@@ -134,11 +143,9 @@ export function AppSidebar() {
   const handleSelectSection = useCallback((project: Project, key: SectionType | 'general') => {
     if (project.id === activeProjectId) {
       workspace.setActiveTab(key);
-    } else {
-      router.push(`/project/${project.id}`);
     }
     setMobileOpen(false);
-  }, [activeProjectId, workspace, router]);
+  }, [activeProjectId, workspace]);
 
   const cycleTheme = useCallback(() => {
     const order = ['light', 'dark', 'system'];
@@ -185,7 +192,7 @@ export function AppSidebar() {
       <aside
         className={cn(
           'flex flex-col h-screen shrink-0 border-r border-border bg-muted/40 dark:bg-[#101011] transition-[width,transform] duration-200 z-50',
-          'fixed md:static inset-y-0 left-0',
+          'fixed md:sticky md:top-0 inset-y-0 left-0',
           mobileOpen ? 'translate-x-0' : '-translate-x-full md:translate-x-0',
           effectiveCollapsed ? 'w-16' : 'w-64'
         )}
@@ -486,6 +493,7 @@ function SectionsNavItems({ project, isActiveProject, activeTab, collapsed, onSe
       <SidebarNavItem
         icon={MessageSquare}
         label="Chat"
+        href={!isActiveProject ? `/project/${project.id}` : undefined}
         active={isActiveProject && activeTab === 'general'}
         collapsed={collapsed}
         status="done"
@@ -498,6 +506,7 @@ function SectionsNavItems({ project, isActiveProject, activeTab, collapsed, onSe
             key={meta.key}
             icon={SECTION_ICON_MAP[meta.icon] || FileText}
             label={meta.label}
+            href={!isActiveProject ? `/project/${project.id}` : undefined}
             active={isActiveProject && activeTab === meta.key}
             collapsed={collapsed}
             status={sectionInfo?.status}

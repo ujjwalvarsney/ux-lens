@@ -53,7 +53,7 @@ export function useProviders() {
 
   const getActiveProviders = useCallback((): Provider[] => {
     return config.providers
-      .filter((p) => p.enabled && p.keys.length > 0)
+      .filter((p) => p.enabled && (p.keys.length > 0 || p.type === 'ollama'))
       .sort((a, b) => a.priority - b.priority);
   }, [config.providers]);
 

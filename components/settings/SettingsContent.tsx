@@ -1,10 +1,11 @@
 'use client';
 
 import { useState } from 'react';
-import { ArrowDown } from 'lucide-react';
+import { Cpu, Globe, Layers, SlidersHorizontal } from 'lucide-react';
 import { useProviders } from '@/hooks/useProviders';
 import { useCustomInstructions } from '@/hooks/useCustomInstructions';
 import { Textarea } from '@/components/ui/textarea';
+import { ProviderLogo } from '@/components/onboarding/ProviderLogos';
 import { ProviderCard } from './ProviderCard';
 import { SearchProviderSettings } from './SearchProviderSettings';
 import { FigmaSettings } from './FigmaSettings';
@@ -12,11 +13,11 @@ import { cn } from '@/lib/utils';
 
 type SettingsSection = 'general' | 'providers' | 'research' | 'figma';
 
-const SECTIONS: { key: SettingsSection; label: string }[] = [
-  { key: 'providers', label: 'AI providers' },
-  { key: 'research', label: 'Web research' },
-  { key: 'figma', label: 'Figma' },
-  { key: 'general', label: 'General' },
+const SECTIONS: { key: SettingsSection; label: string; icon: React.ComponentType<{ className?: string; strokeWidth?: number }> }[] = [
+  { key: 'providers', label: 'AI providers', icon: Cpu },
+  { key: 'research', label: 'Web research', icon: Globe },
+  { key: 'figma', label: 'Figma', icon: Layers },
+  { key: 'general', label: 'General', icon: SlidersHorizontal },
 ];
 
 export function SettingsContent() {
@@ -26,28 +27,35 @@ export function SettingsContent() {
   const [activeSection, setActiveSection] = useState<SettingsSection>('providers');
 
   const sorted = [...providers].sort((a, b) => a.priority - b.priority);
+  const connectedCount = providers.filter(
+    (p) => p.enabled && (p.keys.length > 0 || p.type === 'ollama')
+  ).length;
 
   return (
     <div className="min-h-screen">
       <main className="max-w-4xl mx-auto px-6 py-8">
-        <h1 className="font-medium text-2xl tracking-[-0.02em] mb-6">Settings</h1>
+        <h1 className="font-medium text-2xl mb-6">Settings</h1>
 
-        <div className="flex gap-8">
-          <nav className="w-40 shrink-0 space-y-1">
-            {SECTIONS.map((section) => (
-              <button
-                key={section.key}
-                onClick={() => setActiveSection(section.key)}
-                className={cn(
-                  'w-full text-left h-8 px-3 rounded-lg text-sm transition-colors',
-                  activeSection === section.key
-                    ? 'bg-accent text-foreground font-medium dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.08)]'
-                    : 'text-muted-foreground hover:bg-accent/60 hover:text-foreground'
-                )}
-              >
-                {section.label}
-              </button>
-            ))}
+        <div className="flex flex-col sm:flex-row gap-8">
+          <nav className="sm:w-44 shrink-0 flex sm:flex-col gap-1 overflow-x-auto">
+            {SECTIONS.map((section) => {
+              const Icon = section.icon;
+              return (
+                <button
+                  key={section.key}
+                  onClick={() => setActiveSection(section.key)}
+                  className={cn(
+                    'flex items-center gap-2.5 text-left h-9 px-3 rounded-lg text-sm transition-colors whitespace-nowrap',
+                    activeSection === section.key
+                      ? 'bg-accent text-foreground font-medium dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.08)]'
+                      : 'text-muted-foreground hover:bg-accent/60 hover:text-foreground'
+                  )}
+                >
+                  <Icon className="h-4 w-4 shrink-0" strokeWidth={1.5} />
+                  <span>{section.label}</span>
+                </button>
+              );
+            })}
           </nav>
 
           <div className="flex-1 min-w-0">
@@ -68,15 +76,32 @@ export function SettingsContent() {
             )}
 
             {activeSection === 'providers' && (
-              <div>
-                <div className="mb-6">
-                  <h2 className="font-medium text-sm mb-1">AI providers</h2>
-                  <p className="text-sm text-muted-foreground">
-                    Keys are stored locally in your browser. Providers are tried in priority order with automatic failover.
-                  </p>
+              <div className="space-y-6">
+                <div className="flex items-start justify-between gap-4">
+                  <div>
+                    <h2 className="font-medium text-sm mb-1">AI providers</h2>
+                    <p className="text-sm text-muted-foreground">
+                      Keys stay in your browser. Drag providers to reorder failover priority
+                    </p>
+                  </div>
+                  <div className="shrink-0 flex items-center gap-2 rounded-lg border border-border bg-card px-3 py-1.5 text-xs">
+                    <span
+                      className={cn(
+                        'h-2 w-2 rounded-full',
+                        connectedCount >= 2
+                          ? 'bg-foreground'
+                          : connectedCount === 1
+                          ? 'bg-foreground/50'
+                          : 'bg-muted-foreground/30'
+                      )}
+                    />
+                    <span className="font-mono tabular-nums text-foreground">
+                      {connectedCount} active
+                    </span>
+                  </div>
                 </div>
 
-                <div className="space-y-2">
+                <div className="space-y-2.5">
                   {sorted.map((provider, index) => (
                     <div
                       key={provider.id}
@@ -139,22 +164,29 @@ export function SettingsContent() {
                           }
                         }}
                       />
-                      {index < sorted.length - 1 && (
-                        <div className="flex justify-center py-1">
-                          <ArrowDown className="h-3 w-3 text-muted-foreground/40" />
-                        </div>
-                      )}
                     </div>
                   ))}
                 </div>
 
-                <div className="mt-8 p-4 rounded-xl border border-border bg-card text-sm text-muted-foreground">
-                  <h3 className="font-medium text-foreground mb-2">Free tier providers</h3>
-                  <ul className="space-y-1.5">
-                    <li><span className="font-medium text-foreground">Google Gemini</span> — 60 requests/min free tier</li>
-                    <li><span className="font-medium text-foreground">Groq</span> — Free tier, fast inference</li>
-                    <li><span className="font-medium text-foreground">OpenRouter</span> — 20+ free models under one key</li>
-                    <li><span className="font-medium text-foreground">Ollama</span> — Unlimited, runs locally on your machine</li>
+                <div className="p-4 rounded-xl border border-border bg-card text-sm text-muted-foreground">
+                  <h3 className="font-medium text-foreground mb-3">Free & local options</h3>
+                  <ul className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+                    <li className="flex items-center gap-2.5">
+                      <ProviderLogo provider="groq" className="h-4 w-4 text-foreground shrink-0" />
+                      <span><span className="font-medium text-foreground">Groq</span> — Free tier, fastest inference</span>
+                    </li>
+                    <li className="flex items-center gap-2.5">
+                      <ProviderLogo provider="gemini" className="h-4 w-4 text-foreground shrink-0" />
+                      <span><span className="font-medium text-foreground">Gemini</span> — 60 req/min free tier</span>
+                    </li>
+                    <li className="flex items-center gap-2.5">
+                      <ProviderLogo provider="openrouter" className="h-4 w-4 text-foreground shrink-0" />
+                      <span><span className="font-medium text-foreground">OpenRouter</span> — 20+ free models</span>
+                    </li>
+                    <li className="flex items-center gap-2.5">
+                      <ProviderLogo provider="ollama" className="h-4 w-4 text-foreground shrink-0" />
+                      <span><span className="font-medium text-foreground">Ollama</span> — 100% local & private</span>
+                    </li>
                   </ul>
                 </div>
               </div>
